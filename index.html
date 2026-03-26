@@ -144,7 +144,7 @@
   <div class="card">
     <h2>ラウンド記録</h2>
     <div class="form-row"><div class="form-group"><label>日付</label><input type="date" id="f-date"></div><div class="form-group"><label>コース名</label><input type="text" id="f-course" placeholder="例: 伊東カントリー"></div></div>
-    <div class="form-row3"><div class="form-group"><label>OUT</label><input type="number" id="f-out" min="30" max="90" placeholder="���: 52"></div><div class="form-group"><label>IN</label><input type="number" id="f-in" min="30" max="90" placeholder="例: 48"></div><div class="form-group"><label>トータル</label><input type="number" id="f-total" readonly style="background:var(--gray-100);"></div></div>
+    <div class="form-row3"><div class="form-group"><label>OUT</label><input type="number" id="f-out" min="30" max="90" placeholder="例: 52"></div><div class="form-group"><label>IN</label><input type="number" id="f-in" min="30" max="90" placeholder="例: 48"></div><div class="form-group"><label>トータル</label><input type="number" id="f-total" readonly style="background:var(--gray-100);"></div></div>
     <div class="form-row3"><div class="form-group"><label>パット数</label><input type="number" id="f-putt" min="15" max="60" placeholder="例: 34"></div><div class="form-group"><label>パー数</label><input type="number" id="f-par" min="0" max="18" placeholder="例: 2"></div><div class="form-group"><label>バーディ数</label><input type="number" id="f-birdie" min="0" max="18" placeholder="例: 0"></div></div>
     <div class="form-group"><label>メンバー (カンマ区切り)</label><input type="text" id="f-members" placeholder="例: 正和, 厚, 飯塚"></div>
     <div class="form-group"><label>メモ</label><input type="text" id="f-memo" placeholder="例: アプローチ好調"></div>
@@ -250,7 +250,7 @@ function processFile(file){
           const putts=parseInt(row['パット数'])||0;
           const pars=parseInt(row['パー数'])||0;
           const birdies=parseInt(row['バーディー数'])||0;
-          // Members: メ��バー + __EMPTY columns
+          // Members: メンバー + __EMPTY columns
           const members=[];
           ['メンバー','__EMPTY','__EMPTY_1','__EMPTY_2','__EMPTY_3','__EMPTY_4','__EMPTY_5'].forEach(k=>{
             let v=String(row[k]||'').trim();
@@ -271,7 +271,7 @@ function processFile(file){
       if(!rounds.length){res.innerHTML='<div class="import-msg error">有効なデータが見つかりませんでした。</div>';return;}
       // Replace all data
       saveRounds(rounds);refreshAll();
-      res.innerHTML=`<div class="import-msg success">${rounds.length}件のラウンド��インポートしました！ (${rounds[0].date} ~ ${rounds[rounds.length-1].date})</div>`;
+      res.innerHTML=`<div class="import-msg success">${rounds.length}件のラウンドをインポートしました！ (${rounds[0].date} ~ ${rounds[rounds.length-1].date})</div>`;
     }catch(err){res.innerHTML=`<div class="import-msg error">読み込みエラー: ${err.message}</div>`;}
   };
   reader.readAsArrayBuffer(file);
@@ -284,7 +284,7 @@ function refreshDashboard(){
   if(!R.length){
     ['s-best','s-avg','s-putt'].forEach(id=>document.getElementById(id).textContent='--');
     document.getElementById('s-best-info').textContent='';
-    document.getElementById('s-thisyear').innerHTML='<div class="stat-box full"><div class="label">データな��</div></div>';
+    document.getElementById('s-thisyear').innerHTML='<div class="stat-box full"><div class="label">データなし</div></div>';
     document.getElementById('recent-list').innerHTML='<div class="empty-state"><div class="icon">&#9971;</div><p>「履歴」タブからExcelをインポートしてください</p></div>';
     return;
   }
@@ -339,14 +339,14 @@ function showDetail(id){
   g+=`<div class="item"><div class="label">IN</div><div class="value">${r.in||'--'}</div></div>`;
   g+=`<div class="item"><div class="label">トータル</div><div class="value">${r.total}</div></div>`;
   g+=`<div class="item"><div class="label">パット</div><div class="value">${r.putts||'--'}</div></div>`;
-  g+=`<div class="item"><div class="label">���ー数</div><div class="value">${r.pars||'--'}</div></div>`;
+  g+=`<div class="item"><div class="label">パー数</div><div class="value">${r.pars||'--'}</div></div>`;
   g+=`<div class="item"><div class="label">バーディ</div><div class="value">${r.birdies||'--'}</div></div>`;
   document.getElementById('d-grid').innerHTML=g;
   let extra='';
   if(r.members.length)extra+=`<p style="margin-bottom:6px;"><strong>メンバー:</strong> ${r.members.join(', ')}</p>`;
   if(r.memo)extra+=`<p><strong>メモ:</strong> ${esc(r.memo)}</p>`;
   document.getElementById('d-extra').innerHTML=extra;
-  document.getElementById('d-delete').onclick=()=>{if(confirm('こ��ラウンドを削除しますか？')){saveRounds(getRounds().filter(x=>x.id!==id));closeModal();refreshAll();}};
+  document.getElementById('d-delete').onclick=()=>{if(confirm('このラウンドを削除しますか？')){saveRounds(getRounds().filter(x=>x.id!==id));closeModal();refreshAll();}};
   document.getElementById('detail-modal').classList.add('active');
 }
 function closeModal(){document.getElementById('detail-modal').classList.remove('active');}
@@ -377,7 +377,7 @@ function renderYearly(R){
     const rs=byY[y],t=rs.map(r=>r.total),avg=t.reduce((a,b)=>a+b,0)/t.length;
     const pR=rs.filter(r=>r.putts>0),pAvg=pR.length?(pR.reduce((a,r)=>a+r.putts,0)/pR.length).toFixed(1):'--';
     let ch='--';
-    if(prev!==null){const d=avg-prev;const c=d<-0.5?'improved':d>0.5?'worsened':'same';const a=d<-0.5?'&#9650;':d>0.5?'&#9660;':'&#9644;';const l=d<-0.5?'改善':d>0.5?'悪��':'維持';ch=`<span class="yearly-change ${c}">${a}${Math.abs(d).toFixed(1)} ${l}</span>`;}
+    if(prev!==null){const d=avg-prev;const c=d<-0.5?'improved':d>0.5?'worsened':'same';const a=d<-0.5?'&#9650;':d>0.5?'&#9660;':'&#9644;';const l=d<-0.5?'改善':d>0.5?'悪化':'維持';ch=`<span class="yearly-change ${c}">${a}${Math.abs(d).toFixed(1)} ${l}</span>`;}
     prev=avg;
     h+=`<tr><td class="year-label">${y}</td><td>${rs.length}</td><td class="hl">${avg.toFixed(1)}</td><td>${Math.min(...t)}</td><td>${Math.max(...t)}</td><td>${pAvg}</td><td>${ch}</td></tr>`;
   });
@@ -396,7 +396,7 @@ function renderAdvice(R){
     if(Math.abs(d)>=2){
       const w=d>0?'後半(IN)':'前半(OUT)',b=d>0?'前半(OUT)':'後半(IN)';
       adv.push({type:'warning',tag:'improve',tagText:'改善点',title:`${w}のスコアが${Math.abs(d).toFixed(1)}打高い`,
-        text:`${b}平均${(d>0?aO:aI).toFixed(1)}に対し${w}平均${(d>0?aI:aO).toFixed(1)}。${d>0?'後半の集中力・スタ���ナ管理を見直しましょう。ランチ後のウォームアップや水分補給も重要です。':'前半の���りが課題です。ラウンド前の練習ルーティンを作り、体を温めてからスタートしましょう。'}`});
+        text:`${b}平均${(d>0?aO:aI).toFixed(1)}に対し${w}平均${(d>0?aI:aO).toFixed(1)}。${d>0?'後半の集中力・スタミナ管理を見直しましょう。ランチ後のウォームアップや水分補給も重要です。':'前半の入りが課題です。ラウンド前の練習ルーティンを作り、体を温めてからスタートしましょう。'}`});
     }
   }
 
@@ -406,10 +406,10 @@ function renderAdvice(R){
     const pAvg=pR.reduce((a,r)=>a+r.putts,0)/pR.length;
     if(pAvg>=38){
       adv.push({type:'warning',tag:'improve',tagText:'改善点',title:`平均パット数 ${pAvg.toFixed(1)} は改善の余地あり`,
-        text:`���ット数を36以下にすることを目標にしましょう。ロングパッ��の距離感(1m以内に寄せる)の練習が効果的です。3パットを1ラウンド2回以内に抑える��とを意識してください。`});
+        text:`パット数を36以下にすることを目標にしましょう。ロングパットの距離感(1m以内に寄せる)の練習が効果的です。3パットを1ラウンド2回以内に抑えることを意識してください。`});
     }else if(pAvg<=33){
       adv.push({type:'strength',tag:'good',tagText:'強み',title:`パッティングが安定 (平均${pAvg.toFixed(1)})`,
-        text:`パット数が安定しています。この強みを活かし、グリ��ンに乗せるアプ���ーチの精度を上げれば更にスコアアップが見込めます。`});
+        text:`パット数が安定しています。この強みを活かし、グリーンに乗せるアプローチの精度を上げれば更にスコアアップが見込めます。`});
     }
   }
 
@@ -418,22 +418,22 @@ function renderAdvice(R){
   if(parR.length>=10){
     const recent=parR.slice(-5),older=parR.slice(-10,-5);
     const rP=recent.reduce((a,r)=>a+r.pars,0)/recent.length,oP=older.reduce((a,r)=>a+r.pars,0)/older.length;
-    if(rP-oP>=0.5)adv.push({type:'strength',tag:'good',tagText:'好調',title:`パー数が増加傾向 (${oP.toFixed(1)}→${rP.toFixed(1)})`,text:'安定したプレーが増えてい��す。この調子を維持しましょう！'});
+    if(rP-oP>=0.5)adv.push({type:'strength',tag:'good',tagText:'好調',title:`パー数が増加傾向 (${oP.toFixed(1)}→${rP.toFixed(1)})`,text:'安定したプレーが増えています。この調子を維持しましょう！'});
   }
 
   // Score trend
   if(R.length>=10){
     const r5=R.slice(-5),o5=R.slice(-10,-5);
     const rA=r5.map(r=>r.total).reduce((a,b)=>a+b,0)/5,oA=o5.map(r=>r.total).reduce((a,b)=>a+b,0)/5,d=oA-rA;
-    if(d>=3)adv.push({type:'strength',tag:'good',tagText:'好調',title:`直近5Rで平均${d.toFixed(1)}打改���`,text:'最近のラウンドで着実にスコアが向上しています。今の練習とコースマネジメントが効いています！'});
+    if(d>=3)adv.push({type:'strength',tag:'good',tagText:'好調',title:`直近5Rで平均${d.toFixed(1)}打改善`,text:'最近のラウンドで着実にスコアが向上しています。今の練習とコースマネジメントが効いています！'});
     else if(d<=-3)adv.push({type:'warning',tag:'improve',tagText:'注意',title:`直近5Rで平均${Math.abs(d).toFixed(1)}打悪化`,text:'スコアが下降傾向です。スイングの基本に立ち返り、無理のないマネジメントを心がけましょう。'});
   }
 
   // Level advice
-  if(avg>=110)adv.push({type:'default',tag:'tip',tagText:'アドバ��ス',title:'110切りに向けて',text:`平均スコア${avg.toFixed(1)}。まずはOBと大叩きを減らすことが最優先です。ティーショットは飛距離よりもフェアウェイキープを意識し、トラブル時は安全にフェアウェイに戻す判断をしましょう。`});
-  else if(avg>=100)adv.push({type:'default',tag:'tip',tagText:'アドバイス',title:'100切りに向けて',text:`平均スコア${avg.toFixed(1)}。100切りの��はダブルボギー以上を減らすこ���です。全ホールでボギーペースを目指し、グリーン周りのアプローチ練習を重点的に行いましょう。パット数36以下も目標にしてください。`});
-  else if(avg>=90)adv.push({type:'default',tag:'tip',tagText:'アドバイス',title:'90切りに向けて',text:`平均スコア${avg.toFixed(1)}。90切りにはパーの数を増やすことが重要です。150ヤード以内のショットの精度と、3パ��トを減ら���ことを意識しましょう。`});
-  else adv.push({type:'default',tag:'tip',tagText:'アドバイス',title:'更なるスコアアップへ',text:`平均スコア${avg.toFixed(1)}。素晴らしい実力です。ここからはショートゲ���ムの精度がスコアを左��します。寄せワン率の向上とパッ��ィングの距離感を磨きましょう。`});
+  if(avg>=110)adv.push({type:'default',tag:'tip',tagText:'アドバイス',title:'110切りに向けて',text:`平均スコア${avg.toFixed(1)}。まずはOBと大叩きを減らすことが最優先です。ティーショットは飛距離よりもフェアウェイキープを意識し、トラブル時は安全にフェアウェイに戻す判断をしましょう。`});
+  else if(avg>=100)adv.push({type:'default',tag:'tip',tagText:'アドバイス',title:'100切りに向けて',text:`平均スコア${avg.toFixed(1)}。100切りの鍵はダブルボギー以上を減らすことです。全ホールでボギーペースを目指し、グリーン周りのアプローチ練習を重点的に行いましょう。パット数36以下も目標にしてください。`});
+  else if(avg>=90)adv.push({type:'default',tag:'tip',tagText:'アドバイス',title:'90切りに向けて',text:`平均スコア${avg.toFixed(1)}。90切りにはパーの数を増やすことが重要です。150ヤード以内のショットの精度と、3パットを減らすことを意識しましょう。`});
+  else adv.push({type:'default',tag:'tip',tagText:'アドバイス',title:'更なるスコアアップへ',text:`平均スコア${avg.toFixed(1)}。素晴らしい実力です。ここからはショートゲームの精度がスコアを左右します。寄せワン率の向上とパッティングの距離感を磨きましょう。`});
 
   // Best score info
   const best=Math.min(...totals);
