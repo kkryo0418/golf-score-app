@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ゴルフスコア管理</title>
+  <style>
+    :root {
+      --green-dark:#1b5e20;--green-mid:#2e7d32;--green-light:#4caf50;--green-pale:#e8f5e9;
+      --gold:#ffc107;--red:#e53935;--blue:#1e88e5;--purple:#7b1fa2;--orange:#e65100;
+      --gray-50:#fafafa;--gray-100:#f5f5f5;--gray-200:#eeeeee;--gray-300:#e0e0e0;
+      --gray-600:#757575;--gray-800:#424242;--gray-900:#212121;
+      --shadow:0 2px 8px rgba(0,0,0,0.1);--radius:12px;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--gray-100);color:var(--gray-900);min-height:100vh;}
+    header{background:linear-gradient(135deg,var(--green-dark),var(--green-mid));color:#fff;padding:16px 20px;position:sticky;top:0;z-index:100;box-shadow:var(--shadow);}
+    header h1{font-size:20px;font-weight:700;}
+    nav{display:flex;gap:4px;background:var(--gray-200);padding:4px;margin:16px;border-radius:10px;}
+    nav button{flex:1;padding:10px 4px;border:none;background:transparent;border-radius:8px;font-size:12px;font-weight:600;color:var(--gray-600);cursor:pointer;transition:.2s;}
+    nav button.active{background:#fff;color:var(--green-dark);box-shadow:0 1px 4px rgba(0,0,0,.1);}
+    .page{display:none;padding:0 16px 100px;}.page.active{display:block;}
+    .card{background:#fff;border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:var(--shadow);}
+    .card h2{font-size:16px;color:var(--gray-800);margin-bottom:16px;}
+    .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    .stat-grid.cols3{grid-template-columns:1fr 1fr 1fr;}
+    .stat-box{background:var(--green-pale);border-radius:10px;padding:14px;text-align:center;}
+    .stat-box.full{grid-column:1/-1;}
+    .stat-box .label{font-size:11px;color:var(--gray-600);margin-bottom:3px;}
+    .stat-box .value{font-size:26px;font-weight:700;color:var(--green-dark);}
+    .stat-box .sub{font-size:11px;color:var(--gray-600);margin-top:2px;}
+    .round-item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--gray-200);cursor:pointer;}
+    .round-item:last-child{border-bottom:none;}
+    .round-info h3{font-size:14px;font-weight:600;}.round-info p{font-size:11px;color:var(--gray-600);margin-top:2px;}
+    .round-score{text-align:right;}.round-score .total{font-size:22px;font-weight:700;color:var(--green-dark);}
+    .round-score .diff{font-size:11px;font-weight:600;margin-top:1px;}
+    .diff.over{color:var(--red);}.diff.under{color:var(--blue);}.diff.even{color:var(--gray-600);}
+    .empty-state{text-align:center;padding:40px 20px;color:var(--gray-600);}
+    .empty-state .icon{font-size:48px;margin-bottom:12px;}.empty-state p{font-size:14px;}
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:flex-end;justify-content:center;}
+    .modal-overlay.active{display:flex;}
+    .modal{background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;padding:24px 20px;animation:slideUp .3s ease;}
+    @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+    .modal-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;}
+    .modal-header h2{font-size:18px;}.modal-header p{font-size:12px;color:var(--gray-600);margin-top:4px;}
+    .modal-close{background:var(--gray-200);border:none;width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+    .detail-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;}
+    .detail-grid .item{text-align:center;padding:10px 6px;background:var(--gray-100);border-radius:8px;}
+    .detail-grid .item .label{font-size:10px;color:var(--gray-600);}.detail-grid .item .value{font-size:18px;font-weight:700;color:var(--green-dark);}
+    .modal-actions{display:flex;gap:8px;margin-top:16px;justify-content:flex-end;}
+    .btn-danger{background:var(--red);color:#fff;font-size:13px;padding:8px 16px;border:none;border-radius:8px;cursor:pointer;}
+    .import-zone{border:2px dashed var(--gray-300);border-radius:12px;padding:28px 20px;text-align:center;cursor:pointer;transition:.2s;position:relative;}
+    .import-zone:hover,.import-zone.dragover{border-color:var(--green-light);background:var(--green-pale);}
+    .import-zone input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+    .import-zone .icon{font-size:36px;margin-bottom:8px;}.import-zone p{font-size:13px;color:var(--gray-600);}
+    .import-msg{padding:12px;border-radius:8px;font-size:13px;margin-top:12px;}
+    .import-msg.success{background:#e8f5e9;color:var(--green-dark);}.import-msg.error{background:#ffebee;color:var(--red);}
+    .chart-container{position:relative;width:100%;margin-bottom:8px;}
+    canvas{width:100%!important;height:auto!important;}
+    .analysis-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+    .analysis-grid .item{text-align:center;padding:10px 6px;background:var(--green-pale);border-radius:8px;}
+    .analysis-grid .item .label{font-size:11px;color:var(--gray-600);}.analysis-grid .item .value{font-size:20px;font-weight:700;color:var(--green-dark);}
+    .analysis-grid .item .sub{font-size:11px;color:var(--gray-600);}
+    .yearly-table{width:100%;border-collapse:collapse;font-size:12px;}
+    .yearly-table th{text-align:left;padding:8px 6px;border-bottom:2px solid var(--gray-300);font-size:10px;color:var(--gray-600);white-space:nowrap;}
+    .yearly-table td{padding:8px 6px;border-bottom:1px solid var(--gray-200);white-space:nowrap;}
+    .yearly-table .year-label{font-weight:700;font-size:14px;color:var(--green-dark);}
+    .yearly-table .hl{font-weight:700;color:var(--green-dark);}
+    .yearly-change{font-size:11px;font-weight:600;}.yearly-change.improved{color:var(--blue);}.yearly-change.worsened{color:var(--red);}.yearly-change.same{color:var(--gray-600);}
+    .advice-card{border-left:4px solid var(--green-light);background:var(--green-pale);border-radius:0 10px 10px 0;padding:14px;margin-bottom:10px;}
+    .advice-card.warning{border-left-color:#ff9800;background:#fff8e1;}.advice-card.strength{border-left-color:var(--blue);background:#e3f2fd;}
+    .advice-card h3{font-size:13px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+    .advice-card p{font-size:12px;line-height:1.6;color:var(--gray-800);}
+    .advice-tag{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;color:#fff;}
+    .advice-tag.improve{background:#ff9800;}.advice-tag.good{background:var(--blue);}.advice-tag.tip{background:var(--green-light);}
+    .course-table{width:100%;border-collapse:collapse;font-size:12px;}
+    .course-table th{text-align:left;padding:8px 6px;border-bottom:2px solid var(--gray-300);font-size:10px;color:var(--gray-600);}
+    .course-table td{padding:7px 6px;border-bottom:1px solid var(--gray-200);}
+    .course-table .cn{font-weight:600;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .bar-bg{height:16px;background:var(--gray-200);border-radius:8px;overflow:hidden;min-width:60px;}
+    .bar-fill{height:100%;border-radius:8px;transition:.5s;}
+    .member-tag{display:inline-block;background:var(--green-pale);color:var(--green-dark);font-size:11px;font-weight:600;padding:3px 10px;border-radius:12px;margin:3px 2px;}
+    .trend-table{width:100%;border-collapse:collapse;font-size:11px;}
+    .trend-table th{text-align:left;padding:6px 4px;border-bottom:2px solid var(--gray-300);font-size:10px;color:var(--gray-600);}
+    .trend-table td{padding:6px 4px;border-bottom:1px solid var(--gray-200);}
+    .form-group{margin-bottom:14px;}.form-group label{display:block;font-size:13px;font-weight:600;color:var(--gray-800);margin-bottom:5px;}
+    .form-group input,.form-group select{width:100%;padding:10px 12px;border:2px solid var(--gray-300);border-radius:8px;font-size:15px;outline:none;}
+    .form-group input:focus{border-color:var(--green-light);}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    .form-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+    .btn{display:block;width:100%;padding:14px;border:none;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;}
+    .btn-primary{background:linear-gradient(135deg,var(--green-light),var(--green-mid));color:#fff;}
+    @media(min-width:600px){.page{max-width:560px;margin:0 auto;}nav{max-width:560px;margin:16px auto;}}
+  </style>
+</head>
+<body>
+<header><h1>&#9971; ゴルフスコア管理</h1></header>
+<nav>
+  <button class="active" data-page="dashboard">ホーム</button>
+  <button data-page="analysis">分析</button>
+  <button data-page="new-round">記録</button>
+  <button data-page="history">履歴</button>
+</nav>
+
+<!-- Dashboard -->
+<div id="dashboard" class="page active">
+  <div class="card">
+    <h2>通算成績</h2>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="label">通算ラウンド</div><div class="value" id="s-rounds">0</div></div>
+      <div class="stat-box"><div class="label">ベストスコア</div><div class="value" id="s-best">--</div><div class="sub" id="s-best-info"></div></div>
+      <div class="stat-box"><div class="label">平均スコア</div><div class="value" id="s-avg">--</div></div>
+      <div class="stat-box"><div class="label">平均パット</div><div class="value" id="s-putt">--</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>今年の成績</h2>
+    <div class="stat-grid cols3" id="s-thisyear">
+      <div class="stat-box"><div class="label">ラウンド</div><div class="value">--</div></div>
+      <div class="stat-box"><div class="label">平均</div><div class="value">--</div></div>
+      <div class="stat-box"><div class="label">ベスト</div><div class="value">--</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>最近のラウンド</h2>
+    <div id="recent-list"></div>
+  </div>
+</div>
+
+<!-- Analysis -->
+<div id="analysis" class="page">
+  <div class="card"><h2>&#128270; アドバイス</h2><div id="advice-sec"></div></div>
+  <div class="card"><h2>&#128197; 年間推移</h2><div style="overflow-x:auto;"><table class="yearly-table" id="yearly-tbl"></table></div></div>
+  <div class="card"><h2>&#128200; スコア推移グラフ</h2><div class="chart-container"><canvas id="chart-trend" height="220"></canvas></div></div>
+  <div class="card"><h2>&#128200; パット推移グラフ</h2><div class="chart-container"><canvas id="chart-putt" height="200"></canvas></div></div>
+  <div class="card"><h2>前半 (OUT) vs 後半 (IN)</h2><div class="analysis-grid" id="out-in-sec"></div></div>
+  <div class="card"><h2>コース別成績</h2><div style="overflow-x:auto;"><table class="course-table" id="course-tbl"></table></div></div>
+  <div class="card"><h2>よく一緒に回るメンバー</h2><div id="member-sec"></div></div>
+  <div class="card"><h2>全ラウンド一覧</h2><div style="overflow-x:auto;"><table class="trend-table" id="all-tbl"></table></div></div>
+</div>
+
+<!-- New Round -->
+<div id="new-round" class="page">
+  <div class="card">
+    <h2>ラウンド記録</h2>
+    <div class="form-row"><div class="form-group"><label>日付</label><input type="date" id="f-date"></div><div class="form-group"><label>コース名</label><input type="text" id="f-course" placeholder="例: 伊東カントリー"></div></div>
+    <div class="form-row3"><div class="form-group"><label>OUT</label><input type="number" id="f-out" min="30" max="90" placeholder="���: 52"></div><div class="form-group"><label>IN</label><input type="number" id="f-in" min="30" max="90" placeholder="例: 48"></div><div class="form-group"><label>トータル</label><input type="number" id="f-total" readonly style="background:var(--gray-100);"></div></div>
+    <div class="form-row3"><div class="form-group"><label>パット数</label><input type="number" id="f-putt" min="15" max="60" placeholder="例: 34"></div><div class="form-group"><label>パー数</label><input type="number" id="f-par" min="0" max="18" placeholder="例: 2"></div><div class="form-group"><label>バーディ数</label><input type="number" id="f-birdie" min="0" max="18" placeholder="例: 0"></div></div>
+    <div class="form-group"><label>メンバー (カンマ区切り)</label><input type="text" id="f-members" placeholder="例: 正和, 厚, 飯塚"></div>
+    <div class="form-group"><label>メモ</label><input type="text" id="f-memo" placeholder="例: アプローチ好調"></div>
+  </div>
+  <button class="btn btn-primary" onclick="saveRound()" style="margin:0 16px 40px;">保存</button>
+</div>
+
+<!-- History -->
+<div id="history" class="page">
+  <div class="card">
+    <h2>Excelからインポート</h2>
+    <div class="import-zone" id="import-zone">
+      <input type="file" accept=".xlsx,.xls,.csv" id="file-input" onchange="handleFile(event)">
+      <div class="icon">&#128196;</div>
+      <p>ここにExcelファイルをドラッグ&ドロップ<br>またはクリックして選択</p>
+    </div>
+    <div id="import-result"></div>
+  </div>
+  <div class="card"><h2>全ラウンド</h2><div id="all-rounds"></div></div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal">
+    <div class="modal-header"><div><h2 id="d-course"></h2><p id="d-date"></p></div><button class="modal-close" onclick="closeModal()">&times;</button></div>
+    <div class="detail-grid" id="d-grid"></div>
+    <div id="d-extra" style="font-size:12px;color:var(--gray-600);"></div>
+    <div class="modal-actions"><button class="btn-danger" id="d-delete">削除</button></div>
+  </div>
+</div>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script>
+// ==================== DATA ====================
+function getRounds(){return JSON.parse(localStorage.getItem('golf_rounds2')||'[]');}
+function saveRounds(r){localStorage.setItem('golf_rounds2',JSON.stringify(r));}
+
+// ==================== NAV ====================
+document.querySelectorAll('nav button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');document.getElementById(b.dataset.page).classList.add('active');
+    if(b.dataset.page==='analysis')refreshAnalysis();
+  });
+});
+
+// ==================== FORM ====================
+document.getElementById('f-date').value=new Date().toISOString().split('T')[0];
+['f-out','f-in'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{
+  const o=+document.getElementById('f-out').value||0,i=+document.getElementById('f-in').value||0;
+  document.getElementById('f-total').value=o&&i?o+i:'';
+}));
+
+function saveRound(){
+  const d=document.getElementById('f-date').value,c=document.getElementById('f-course').value.trim();
+  const o=+document.getElementById('f-out').value,i=+document.getElementById('f-in').value;
+  if(!d||!c){alert('日付とコース名を入力してください。');return;}
+  if(!o||!i){alert('OUTとINのスコアを入力してください。');return;}
+  const r={id:Date.now().toString(),date:d,course:c,out:o,in:i,total:o+i,
+    putts:+document.getElementById('f-putt').value||0,
+    pars:+document.getElementById('f-par').value||0,
+    birdies:+document.getElementById('f-birdie').value||0,
+    members:(document.getElementById('f-members').value||'').split(/[,、]/).map(s=>s.trim()).filter(Boolean),
+    memo:document.getElementById('f-memo').value.trim()};
+  const rounds=getRounds();rounds.unshift(r);rounds.sort((a,b)=>b.date.localeCompare(a.date));saveRounds(rounds);
+  ['f-course','f-out','f-in','f-total','f-putt','f-par','f-birdie','f-members','f-memo'].forEach(id=>document.getElementById(id).value='');
+  alert('保存しました！');document.querySelector('nav button[data-page="dashboard"]').click();refreshAll();
+}
+
+// ==================== IMPORT ====================
+const iz=document.getElementById('import-zone');
+iz.addEventListener('dragover',e=>{e.preventDefault();iz.classList.add('dragover');});
+iz.addEventListener('dragleave',()=>iz.classList.remove('dragover'));
+iz.addEventListener('drop',e=>{e.preventDefault();iz.classList.remove('dragover');if(e.dataTransfer.files.length)processFile(e.dataTransfer.files[0]);});
+function handleFile(e){if(e.target.files.length)processFile(e.target.files[0]);}
+
+function excelDate(v){
+  if(!v)return '';
+  if(v instanceof Date)return v.toISOString().split('T')[0];
+  if(typeof v==='number'){const d=new Date((v-25569)*86400000);return d.toISOString().split('T')[0];}
+  const s=String(v),m=s.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  return m?`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`:s;
+}
+
+function processFile(file){
+  const res=document.getElementById('import-result');
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const wb=XLSX.read(e.target.result,{type:'array',cellDates:false});
+      const rounds=[];
+      wb.SheetNames.forEach(sn=>{
+        if(sn==='Sheet1')return;
+        const data=XLSX.utils.sheet_to_json(wb.Sheets[sn],{defval:''});
+        data.forEach(row=>{
+          const date=excelDate(row['日付']);
+          const course=String(row['コース']||'').trim();
+          const total=parseInt(row['トータル']);
+          if(!date||!course||!total||total<50)return;
+          const out=parseInt(row['アウト'])||0;
+          const inS=parseInt(row['イン'])||0;
+          const putts=parseInt(row['パット数'])||0;
+          const pars=parseInt(row['パー数'])||0;
+          const birdies=parseInt(row['バーディー数'])||0;
+          // Members: メ��バー + __EMPTY columns
+          const members=[];
+          ['メンバー','__EMPTY','__EMPTY_1','__EMPTY_2','__EMPTY_3','__EMPTY_4','__EMPTY_5'].forEach(k=>{
+            let v=String(row[k]||'').trim();
+            // Clean member names - remove score info like "正和　114"
+            v=v.replace(/[\s　]+\d+$/,'').replace(/[ー\-]+$/,'').trim();
+            if(v&&v!=='ー'&&v!=='-'&&v.length<20&&!v.includes('コンペ')&&!v.includes('！')&&!v.includes('ベスト')&&!v.includes('初')&&!v.includes('KSDC'))members.push(v);
+          });
+          // Check for memo in __EMPTY_2 or later columns
+          let memo='';
+          ['__EMPTY_2','__EMPTY_3','__EMPTY_4'].forEach(k=>{
+            const v=String(row[k]||'').trim();
+            if(v&&(v.includes('！')||v.includes('初')||v.includes('コンペ')||v.includes('ベスト')||v.includes('叩')||v.includes('バンカー')||v.length>10))memo=memo?memo+' '+v:v;
+          });
+          rounds.push({id:`i${date}_${Math.random().toString(36).slice(2,6)}`,date,course,out:out||0,in:inS||0,total,putts,pars,birdies,members,memo});
+        });
+      });
+      rounds.sort((a,b)=>a.date.localeCompare(b.date));
+      if(!rounds.length){res.innerHTML='<div class="import-msg error">有効なデータが見つかりませんでした。</div>';return;}
+      // Replace all data
+      saveRounds(rounds);refreshAll();
+      res.innerHTML=`<div class="import-msg success">${rounds.length}件のラウンド��インポートしました！ (${rounds[0].date} ~ ${rounds[rounds.length-1].date})</div>`;
+    }catch(err){res.innerHTML=`<div class="import-msg error">読み込みエラー: ${err.message}</div>`;}
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ==================== DASHBOARD ====================
+function refreshDashboard(){
+  const R=getRounds().filter(r=>r.total>0);
+  document.getElementById('s-rounds').textContent=R.length;
+  if(!R.length){
+    ['s-best','s-avg','s-putt'].forEach(id=>document.getElementById(id).textContent='--');
+    document.getElementById('s-best-info').textContent='';
+    document.getElementById('s-thisyear').innerHTML='<div class="stat-box full"><div class="label">データな��</div></div>';
+    document.getElementById('recent-list').innerHTML='<div class="empty-state"><div class="icon">&#9971;</div><p>「履歴」タブからExcelをインポートしてください</p></div>';
+    return;
+  }
+  const totals=R.map(r=>r.total);
+  const best=Math.min(...totals),bi=totals.indexOf(best);
+  document.getElementById('s-best').textContent=best;
+  document.getElementById('s-best-info').textContent=`${R[bi].course} (${R[bi].date})`;
+  document.getElementById('s-avg').textContent=(totals.reduce((a,b)=>a+b,0)/totals.length).toFixed(1);
+  const puttsR=R.filter(r=>r.putts>0);
+  document.getElementById('s-putt').textContent=puttsR.length?(puttsR.reduce((a,r)=>a+r.putts,0)/puttsR.length).toFixed(1):'--';
+
+  // This year
+  const thisY=new Date().getFullYear().toString();
+  const yr=R.filter(r=>r.date.startsWith(thisY));
+  if(yr.length){
+    const yt=yr.map(r=>r.total);
+    document.getElementById('s-thisyear').innerHTML=`
+      <div class="stat-box"><div class="label">${thisY}年 ラウンド</div><div class="value">${yr.length}</div></div>
+      <div class="stat-box"><div class="label">平均</div><div class="value">${(yt.reduce((a,b)=>a+b,0)/yt.length).toFixed(1)}</div></div>
+      <div class="stat-box"><div class="label">ベスト</div><div class="value">${Math.min(...yt)}</div></div>`;
+  }
+
+  // Recent
+  const sorted=[...R].sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('recent-list').innerHTML=sorted.slice(0,8).map(renderItem).join('');
+}
+
+function renderItem(r){
+  const sub=[r.putts?`パット:${r.putts}`:'',r.pars?`パー:${r.pars}`:'',r.birdies?`バーディ:${r.birdies}`:''].filter(Boolean).join(' / ');
+  const outIn=r.out&&r.in?` (${r.out}/${r.in})`:'';
+  return `<div class="round-item" onclick="showDetail('${r.id}')">
+    <div class="round-info"><h3>${esc(r.course)}</h3><p>${r.date}${r.members.length?' - '+r.members.join(', '):''}</p></div>
+    <div class="round-score"><div class="total">${r.total}${outIn}</div>${sub?`<div class="diff even">${sub}</div>`:''}</div></div>`;
+}
+function esc(t){const d=document.createElement('div');d.textContent=t;return d.innerHTML;}
+
+// ==================== HISTORY ====================
+function refreshHistory(){
+  const R=getRounds();const el=document.getElementById('all-rounds');
+  if(!R.length){el.innerHTML='<div class="empty-state"><div class="icon">&#128203;</div><p>まだデータがありません。</p></div>';return;}
+  const sorted=[...R].sort((a,b)=>b.date.localeCompare(a.date));
+  el.innerHTML=sorted.map(renderItem).join('');
+}
+
+// ==================== DETAIL ====================
+function showDetail(id){
+  const r=getRounds().find(x=>x.id===id);if(!r)return;
+  document.getElementById('d-course').textContent=r.course;
+  document.getElementById('d-date').textContent=r.date;
+  let g='';
+  g+=`<div class="item"><div class="label">OUT</div><div class="value">${r.out||'--'}</div></div>`;
+  g+=`<div class="item"><div class="label">IN</div><div class="value">${r.in||'--'}</div></div>`;
+  g+=`<div class="item"><div class="label">トータル</div><div class="value">${r.total}</div></div>`;
+  g+=`<div class="item"><div class="label">パット</div><div class="value">${r.putts||'--'}</div></div>`;
+  g+=`<div class="item"><div class="label">���ー数</div><div class="value">${r.pars||'--'}</div></div>`;
+  g+=`<div class="item"><div class="label">バーディ</div><div class="value">${r.birdies||'--'}</div></div>`;
+  document.getElementById('d-grid').innerHTML=g;
+  let extra='';
+  if(r.members.length)extra+=`<p style="margin-bottom:6px;"><strong>メンバー:</strong> ${r.members.join(', ')}</p>`;
+  if(r.memo)extra+=`<p><strong>メモ:</strong> ${esc(r.memo)}</p>`;
+  document.getElementById('d-extra').innerHTML=extra;
+  document.getElementById('d-delete').onclick=()=>{if(confirm('こ��ラウンドを削除しますか？')){saveRounds(getRounds().filter(x=>x.id!==id));closeModal();refreshAll();}};
+  document.getElementById('detail-modal').classList.add('active');
+}
+function closeModal(){document.getElementById('detail-modal').classList.remove('active');}
+document.getElementById('detail-modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+
+// ==================== ANALYSIS ====================
+function refreshAnalysis(){
+  const R=getRounds().filter(r=>r.total>0).sort((a,b)=>a.date.localeCompare(b.date));
+  if(R.length<3){document.querySelectorAll('#analysis .card').forEach(c=>{const h=c.querySelector('h2');if(h&&!c.querySelector('.empty-state')){const d=document.createElement('div');d.className='empty-state';d.innerHTML='<p>データが不足しています。</p>';c.appendChild(d);}});return;}
+
+  renderYearly(R);
+  renderAdvice(R);
+  drawChart(R,'chart-trend',r=>r.total,'スコア','#1b5e20');
+  const pR=R.filter(r=>r.putts>0);if(pR.length>2)drawChart(pR,'chart-putt',r=>r.putts,'パット','#1565c0');
+  renderOutIn(R);
+  renderCourse(R);
+  renderMembers(R);
+  renderAllTable(R);
+}
+
+// --- Yearly ---
+function renderYearly(R){
+  const byY={};R.forEach(r=>{const y=r.date.slice(0,4);(byY[y]=byY[y]||[]).push(r);});
+  const years=Object.keys(byY).sort();
+  let h='<thead><tr><th>年</th><th>R数</th><th>平均</th><th>ベスト</th><th>ワースト</th><th>平均パット</th><th>前年比</th></tr></thead><tbody>';
+  let prev=null;
+  years.forEach(y=>{
+    const rs=byY[y],t=rs.map(r=>r.total),avg=t.reduce((a,b)=>a+b,0)/t.length;
+    const pR=rs.filter(r=>r.putts>0),pAvg=pR.length?(pR.reduce((a,r)=>a+r.putts,0)/pR.length).toFixed(1):'--';
+    let ch='--';
+    if(prev!==null){const d=avg-prev;const c=d<-0.5?'improved':d>0.5?'worsened':'same';const a=d<-0.5?'&#9650;':d>0.5?'&#9660;':'&#9644;';const l=d<-0.5?'改善':d>0.5?'悪��':'維持';ch=`<span class="yearly-change ${c}">${a}${Math.abs(d).toFixed(1)} ${l}</span>`;}
+    prev=avg;
+    h+=`<tr><td class="year-label">${y}</td><td>${rs.length}</td><td class="hl">${avg.toFixed(1)}</td><td>${Math.min(...t)}</td><td>${Math.max(...t)}</td><td>${pAvg}</td><td>${ch}</td></tr>`;
+  });
+  h+='</tbody>';document.getElementById('yearly-tbl').innerHTML=h;
+}
+
+// --- Advice ---
+function renderAdvice(R){
+  const el=document.getElementById('advice-sec'),adv=[];
+  const totals=R.map(r=>r.total),avg=totals.reduce((a,b)=>a+b,0)/totals.length;
+
+  // OUT vs IN
+  const oiR=R.filter(r=>r.out>0&&r.in>0);
+  if(oiR.length>=5){
+    const aO=oiR.reduce((a,r)=>a+r.out,0)/oiR.length,aI=oiR.reduce((a,r)=>a+r.in,0)/oiR.length,d=aI-aO;
+    if(Math.abs(d)>=2){
+      const w=d>0?'後半(IN)':'前半(OUT)',b=d>0?'前半(OUT)':'後半(IN)';
+      adv.push({type:'warning',tag:'improve',tagText:'改善点',title:`${w}のスコアが${Math.abs(d).toFixed(1)}打高い`,
+        text:`${b}平均${(d>0?aO:aI).toFixed(1)}に対し${w}平均${(d>0?aI:aO).toFixed(1)}。${d>0?'後半の集中力・スタ���ナ管理を見直しましょう。ランチ後のウォームアップや水分補給も重要です。':'前半の���りが課題です。ラウンド前の練習ルーティンを作り、体を温めてからスタートしましょう。'}`});
+    }
+  }
+
+  // Putts
+  const pR=R.filter(r=>r.putts>0);
+  if(pR.length>=5){
+    const pAvg=pR.reduce((a,r)=>a+r.putts,0)/pR.length;
+    if(pAvg>=38){
+      adv.push({type:'warning',tag:'improve',tagText:'改善点',title:`平均パット数 ${pAvg.toFixed(1)} は改善の余地あり`,
+        text:`���ット数を36以下にすることを目標にしましょう。ロングパッ��の距離感(1m以内に寄せる)の練習が効果的です。3パットを1ラウンド2回以内に抑える��とを意識してください。`});
+    }else if(pAvg<=33){
+      adv.push({type:'strength',tag:'good',tagText:'強み',title:`パッティングが安定 (平均${pAvg.toFixed(1)})`,
+        text:`パット数が安定しています。この強みを活かし、グリ��ンに乗せるアプ���ーチの精度を上げれば更にスコアアップが見込めます。`});
+    }
+  }
+
+  // Par count trend
+  const parR=R.filter(r=>r.pars>0);
+  if(parR.length>=10){
+    const recent=parR.slice(-5),older=parR.slice(-10,-5);
+    const rP=recent.reduce((a,r)=>a+r.pars,0)/recent.length,oP=older.reduce((a,r)=>a+r.pars,0)/older.length;
+    if(rP-oP>=0.5)adv.push({type:'strength',tag:'good',tagText:'好調',title:`パー数が増加傾向 (${oP.toFixed(1)}→${rP.toFixed(1)})`,text:'安定したプレーが増えてい��す。この調子を維持しましょう！'});
+  }
+
+  // Score trend
+  if(R.length>=10){
+    const r5=R.slice(-5),o5=R.slice(-10,-5);
+    const rA=r5.map(r=>r.total).reduce((a,b)=>a+b,0)/5,oA=o5.map(r=>r.total).reduce((a,b)=>a+b,0)/5,d=oA-rA;
+    if(d>=3)adv.push({type:'strength',tag:'good',tagText:'好調',title:`直近5Rで平均${d.toFixed(1)}打改���`,text:'最近のラウンドで着実にスコアが向上しています。今の練習とコースマネジメントが効いています！'});
+    else if(d<=-3)adv.push({type:'warning',tag:'improve',tagText:'注意',title:`直近5Rで平均${Math.abs(d).toFixed(1)}打悪化`,text:'スコアが下降傾向です。スイングの基本に立ち返り、無理のないマネジメントを心がけましょう。'});
+  }
+
+  // Level advice
+  if(avg>=110)adv.push({type:'default',tag:'tip',tagText:'アドバ��ス',title:'110切りに向けて',text:`平均スコア${avg.toFixed(1)}。まずはOBと大叩きを減らすことが最優先です。ティーショットは飛距離よりもフェアウェイキープを意識し、トラブル時は安全にフェアウェイに戻す判断をしましょう。`});
+  else if(avg>=100)adv.push({type:'default',tag:'tip',tagText:'アドバイス',title:'100切りに向けて',text:`平均スコア${avg.toFixed(1)}。100切りの��はダブルボギー以上を減らすこ���です。全ホールでボギーペースを目指し、グリーン周りのアプローチ練習を重点的に行いましょう。パット数36以下も目標にしてください。`});
+  else if(avg>=90)adv.push({type:'default',tag:'tip',tagText:'アドバイス',title:'90切りに向けて',text:`平均スコア${avg.toFixed(1)}。90切りにはパーの数を増やすことが重要です。150ヤード以内のショットの精度と、3パ��トを減ら���ことを意識しましょう。`});
+  else adv.push({type:'default',tag:'tip',tagText:'アドバイス',title:'更なるスコアアップへ',text:`平均スコア${avg.toFixed(1)}。素晴らしい実力です。ここからはショートゲ���ムの精度がスコアを左��します。寄せワン率の向上とパッ��ィングの距離感を磨きましょう。`});
+
+  // Best score info
+  const best=Math.min(...totals);
+  adv.push({type:'strength',tag:'good',tagText:'記録',title:`ベストスコア ${best}`,text:`これまでの最高スコアは${best}です。この時のプレー内容を振り返り、再現できるよう意識しましょう。`});
+
+  el.innerHTML=adv.map(a=>`<div class="advice-card ${a.type}"><h3><span class="advice-tag ${a.tag}">${a.tagText}</span>${a.title}</h3><p>${a.text}</p></div>`).join('');
+}
+
+// --- Chart ---
+function drawChart(R,canvasId,valFn,label,color){
+  const canvas=document.getElementById(canvasId),ctx=canvas.getContext('2d');
+  const dpr=window.devicePixelRatio||1,W=canvas.parentElement.clientWidth,H=parseInt(canvas.getAttribute('height'));
+  canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.scale(dpr,dpr);ctx.clearRect(0,0,W,H);
+  const vals=R.map(valFn),labels=R.map(r=>r.date.slice(2,7));
+  // Moving average (5-round)
+  const ma=vals.map((_,i)=>{const s=Math.max(0,i-4);const sl=vals.slice(s,i+1);return sl.reduce((a,b)=>a+b,0)/sl.length;});
+  const allV=[...vals,...ma],minV=Math.min(...allV)-3,maxV=Math.max(...allV)+3;
+  const pad={t:25,r:15,b:40,l:40},cw=W-pad.l-pad.r,ch=H-pad.t-pad.b;
+  const xStep=vals.length>1?cw/(vals.length-1):cw;
+  const y=v=>pad.t+ch-(v-minV)/(maxV-minV)*ch;
+  // Grid
+  ctx.strokeStyle='#e0e0e0';ctx.lineWidth=.5;
+  for(let v=Math.ceil(minV/5)*5;v<=maxV;v+=5){
+    const yy=y(v);ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(W-pad.r,yy);ctx.stroke();
+    ctx.fillStyle='#999';ctx.font='10px sans-serif';ctx.textAlign='right';ctx.fillText(v,pad.l-6,yy+3);
+  }
+  // MA line
+  ctx.strokeStyle='#ffb74d';ctx.lineWidth=2.5;ctx.beginPath();
+  ma.forEach((v,i)=>{const x=pad.l+i*xStep;i===0?ctx.moveTo(x,y(v)):ctx.lineTo(x,y(v));});ctx.stroke();
+  // Score line
+  ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.globalAlpha=.5;ctx.beginPath();
+  vals.forEach((v,i)=>{const x=pad.l+i*xStep;i===0?ctx.moveTo(x,y(v)):ctx.lineTo(x,y(v));});ctx.stroke();ctx.globalAlpha=1;
+  // Dots (every N)
+  const step=Math.max(1,Math.floor(vals.length/25));
+  vals.forEach((v,i)=>{if(i%step!==0&&i!==vals.length-1)return;const x=pad.l+i*xStep;
+    ctx.beginPath();ctx.arc(x,y(v),2.5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+  });
+  // X labels
+  const lStep=Math.max(1,Math.floor(labels.length/12));
+  ctx.fillStyle='#999';ctx.font='9px sans-serif';ctx.textAlign='center';
+  labels.forEach((l,i)=>{if(i%lStep!==0)return;ctx.fillText(l,pad.l+i*xStep,H-8);});
+  // Legend
+  ctx.fillStyle=color;ctx.fillRect(pad.l,4,14,3);ctx.fillStyle='#333';ctx.font='10px sans-serif';ctx.textAlign='left';ctx.fillText(label,pad.l+18,8);
+  ctx.fillStyle='#ffb74d';ctx.fillRect(pad.l+70,4,14,3);ctx.fillStyle='#333';ctx.fillText('5R移動平均',pad.l+88,8);
+}
+
+// --- OUT vs IN ---
+function renderOutIn(R){
+  const oi=R.filter(r=>r.out>0&&r.in>0);if(!oi.length){document.getElementById('out-in-sec').innerHTML='<p style="font-size:12px;color:var(--gray-600);">OUT/INデータなし</p>';return;}
+  const aO=(oi.reduce((a,r)=>a+r.out,0)/oi.length).toFixed(1),aI=(oi.reduce((a,r)=>a+r.in,0)/oi.length).toFixed(1);
+  const bO=Math.min(...oi.map(r=>r.out)),bI=Math.min(...oi.map(r=>r.in));
+  document.getElementById('out-in-sec').innerHTML=`
+    <div class="item"><div class="label">OUT 平均</div><div class="value">${aO}</div></div>
+    <div class="item"><div class="label">IN 平均</div><div class="value">${aI}</div></div>
+    <div class="item"><div class="label">OUT ベスト</div><div class="value">${bO}</div></div>
+    <div class="item"><div class="label">IN ベスト</div><div class="value">${bI}</div></div>`;
+}
+
+// --- Course ---
+function renderCourse(R){
+  const byC={};R.forEach(r=>{(byC[r.course]=byC[r.course]||[]).push(r);});
+  const courses=Object.entries(byC).filter(([,v])=>v.length>=2).sort((a,b)=>b[1].length-a[1].length);
+  if(!courses.length){document.getElementById('course-tbl').innerHTML='';return;}
+  let h='<thead><tr><th>コース</th><th>回数</th><th>平均</th><th>ベスト</th><th>ワースト</th></tr></thead><tbody>';
+  courses.forEach(([c,rs])=>{
+    const t=rs.map(r=>r.total),avg=(t.reduce((a,b)=>a+b,0)/t.length).toFixed(1);
+    h+=`<tr><td class="cn" title="${esc(c)}">${esc(c)}</td><td>${rs.length}</td><td style="font-weight:700;color:var(--green-dark);">${avg}</td><td>${Math.min(...t)}</td><td>${Math.max(...t)}</td></tr>`;
+  });
+  h+='</tbody>';document.getElementById('course-tbl').innerHTML=h;
+}
+
+// --- Members ---
+function renderMembers(R){
+  const mc={};R.forEach(r=>r.members.forEach(m=>{if(!mc[m])mc[m]={count:0,total:0};mc[m].count++;mc[m].total+=r.total;}));
+  const sorted=Object.entries(mc).filter(([,v])=>v.count>=3).sort((a,b)=>b[1].count-a[1].count).slice(0,15);
+  if(!sorted.length){document.getElementById('member-sec').innerHTML='<p style="font-size:12px;color:var(--gray-600);">データ不足</p>';return;}
+  document.getElementById('member-sec').innerHTML=sorted.map(([n,v])=>`<span class="member-tag">${esc(n)} (${v.count}回 / 平均${(v.total/v.count).toFixed(0)})</span>`).join('');
+}
+
+// --- All Table ---
+function renderAllTable(R){
+  let h='<thead><tr><th>日付</th><th>コース</th><th>OUT</th><th>IN</th><th>計</th><th>パット</th><th>パー</th><th>バーディ</th></tr></thead><tbody>';
+  [...R].reverse().forEach(r=>{
+    h+=`<tr><td>${r.date}</td><td style="max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(r.course)}">${esc(r.course)}</td><td>${r.out||'-'}</td><td>${r.in||'-'}</td><td style="font-weight:700;color:var(--green-dark);">${r.total}</td><td>${r.putts||'-'}</td><td>${r.pars||'-'}</td><td>${r.birdies||'-'}</td></tr>`;
+  });
+  h+='</tbody>';document.getElementById('all-tbl').innerHTML=h;
+}
+
+// ==================== INIT ====================
+function refreshAll(){refreshDashboard();refreshHistory();}
+refreshAll();
+</script>
+</body>
+</html>
